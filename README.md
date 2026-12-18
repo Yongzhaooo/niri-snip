@@ -84,7 +84,7 @@ Measured with an RTX 4070 SUPER, one 3840x2160 screen at scale 2.25, Niri: the o
 
 ## Tests
 
-`make test` starts a nested Niri session (no files of yours are used), shows a generated picture in it and checks the programs with a virtual pointer, wtype and grim by comparing pixels. It needs `niri mpv dbus wl-clipboard wtype grim python-pillow` and a running Wayland session; it never touches your desktop.
+`make test` starts a nested Niri session (no files of yours are used), shows a generated picture in it and checks the programs with a virtual pointer, wtype and grim by comparing pixels. It needs `niri mpv dbus wl-clipboard wtype grim python-pillow` and a running Wayland session; it never touches your desktop. Keep the test window visible until it closes: compositors nearly stop drawing hidden windows, and the timed clicks then fail.
 
 ## Known limits
 

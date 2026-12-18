@@ -84,7 +84,7 @@ binds {
 
 ## 测试
 
-`make test` 会启动一个嵌套的 Niri 会话（不使用你的任何文件），在里面显示一张生成的图片，用虚拟指针、wtype 和 grim 比较像素来检查程序。需要 `niri mpv dbus wl-clipboard wtype grim python-pillow` 和一个正在运行的 Wayland 会话；不会碰你的桌面。
+`make test` 会启动一个嵌套的 Niri 会话（不使用你的任何文件），在里面显示一张生成的图片，用虚拟指针、wtype 和 grim 比较像素来检查程序。需要 `niri mpv dbus wl-clipboard wtype grim python-pillow` 和一个正在运行的 Wayland 会话；不会碰你的桌面。测试窗口关闭之前要一直保持可见：窗口被挡住或移出屏幕后，合成器几乎不再给它刷新，按时间点击的用例会失败。
 
 ## 已知限制
 

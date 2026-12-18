@@ -131,6 +131,9 @@ spawn-at-startup "{sys.executable}" "-B" "-I" "{os.path.abspath(__file__)}" "--i
     failed = [l for l in lines if l.startswith(("FAIL", "ERROR"))]
     complete = bool(lines) and lines[-1] == "DONE"
     ok = complete and not failed
+    if not ok:
+        # A hidden window gets about one frame per second, which breaks every click and wheel timing.
+        print("e2e: keep the test window visible for the whole run; if it was hidden, run the test again", file=sys.stderr)
     if not complete:
         print("e2e: the test did not finish; see " + tmp, file=sys.stderr)
     elif failed:
