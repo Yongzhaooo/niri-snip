@@ -11,6 +11,22 @@ Press a key and the screen freezes. Drag to select an area, then use the toolbar
 
 A small resident program (`niri-snipd`, C++ and Qt 6) keeps the work ready, and a tiny C client (`niri-snip`) talks to it over a Unix socket and starts it when needed. That is why the overlay appears quickly.
 
+## Performance
+
+Time from the key press until the overlay or the pin is on screen:
+
+| | After 5 s or more idle | Used repeatedly |
+| --- | --- | --- |
+| Screenshot overlay (`niri-snip`) | 50-70 ms | typically 13-20 ms |
+| Pin | 10-23 ms | not measured |
+| First prototype (a Python script that started a QML window on every key press) | 490 ms | not measured |
+
+Measured on one 3840x2160 screen at scale 2.25 with an RTX 4070 SUPER and Niri 26.04. "On screen" is the compositor's frame callback for the first painted frame. The first few captures after idle can take longer, up to 160 ms.
+
+Where the time goes after idle: under 1 ms for the key press to reach the daemon, 39-47 ms to copy the 4K picture out of video memory while the GPU is clocked down, and 9-24 ms to show the window. While idle the daemon uses no measurable CPU and about 160 MB of memory, mostly screen-sized buffers that are kept for the next capture.
+
+To measure your own machine, stop the daemon and run `NIRI_SNIP_TIMING=1 niri-snipd` in a terminal.
+
 ## Install
 
 Arch Linux packages for building: `gcc make pkgconf wayland qt6-base kguiaddons layer-shell-qt`.
@@ -79,8 +95,6 @@ Messages are in Chinese when the system locale language is Chinese, otherwise in
 - The overlay hides and the screen is flushed before the picture is encoded. Its own copy stays in memory, so pinning it later needs no decoding.
 - Pins live in one transparent layer whose input region covers only the pictures.
 - Layer-shell scopes: `niri-snip` and `niri-snip-pins`. Socket: `$XDG_RUNTIME_DIR/niri-snipd-$WAYLAND_DISPLAY`.
-
-Measured with an RTX 4070 SUPER, one 3840x2160 screen at scale 2.25, Niri: the overlay is visible 60-70 ms after the key when the GPU has been idle for seconds, and 13-20 ms when used repeatedly. A pin appears after 12-23 ms (after idle). The daemon uses about 160 MB of memory and no CPU while idle. The idle delay is mostly the copy of the 4K picture out of video memory while the GPU is clocked down.
 
 ## Tests
 
