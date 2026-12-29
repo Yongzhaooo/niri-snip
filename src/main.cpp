@@ -4,8 +4,11 @@
 #include "capture.h"
 #include "pins.h"
 #include "selection.h"
+#include "theme.h"
 #include "util.h"
 #include <KSystemClipboard>
+#include <QFileInfo>
+#include <QFileSystemWatcher>
 #include <QLocalServer>
 #include <QLocalSocket>
 
@@ -66,8 +69,31 @@ int main(int argc, char **argv) {
     if (!server.listen(name))
         qFatal("cannot listen on %s", qPrintable(name));
 
-    Pins pins;
-    Selection selection(capture, pins);
+    Theme theme;
+    theme.reload(true);
+    Pins pins(theme);
+    Selection selection(capture, pins, theme);
+    QFileSystemWatcher themeWatcher;
+    const QString themeFile = Theme::themePath();
+    if (!themeFile.isEmpty()) {
+        const QString themeDir = QFileInfo(themeFile).absolutePath();
+        if (QFileInfo::exists(themeDir)) {
+            themeWatcher.addPath(themeDir);
+        }
+        if (QFileInfo::exists(themeFile)) {
+            themeWatcher.addPath(themeFile);
+        }
+        auto refreshTheme = [&] {
+            if (!themeWatcher.files().contains(themeFile) && QFileInfo::exists(themeFile)) {
+                themeWatcher.addPath(themeFile);
+            }
+            if (theme.reload()) {
+                pins.repaintAllPins();
+            }
+        };
+        QObject::connect(&themeWatcher, &QFileSystemWatcher::directoryChanged, refreshTheme);
+        QObject::connect(&themeWatcher, &QFileSystemWatcher::fileChanged, refreshTheme);
+    }
     KSystemClipboard::instance();
     // The first capture allocates the buffer and tells the real scale, so the first key press is
     // as fast as the later ones.

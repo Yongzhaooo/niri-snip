@@ -84,6 +84,7 @@ binds {
 | --- | --- |
 | `NIRI_SNIP_DIR` | 保存图片的文件夹。默认是“图片”文件夹下的 `Screenshots` |
 | `NIRI_SNIP_EDITOR` | 标注按钮运行的命令行，图片路径会加在末尾。默认依次找 `noctalia msg annotate`、`satty -f`、`swappy -f` |
+| `NIRI_SNIP_THEME` | JSON 配色文件路径（无需重启守护进程即可热重载）。支持显式键名（`accent`、`handle_stroke`、`bar_bg`、`bar_border`、`bar_hover`、`bar_fg`、`bar_hover_fg`、`tag_bg`、`tag_fg`、`pin_border`）或 Material You / Matugen / 桌面外壳生成的配色（如 DMS、Noctalia）。不设置时使用内置配色 |
 | `NIRI_SNIP_TIMING` | 设置后向 stderr 打印耗时 |
 
 系统语言是中文时界面文字为中文，否则为英文。

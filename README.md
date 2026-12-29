@@ -84,6 +84,7 @@ Environment variables, read by `niri-snipd`. Set them where the daemon is starte
 | --- | --- |
 | `NIRI_SNIP_DIR` | Folder for saved pictures. Default: `Screenshots` in your Pictures folder |
 | `NIRI_SNIP_EDITOR` | Command line for the annotate button; the picture path is appended. Default: the first found of `noctalia msg annotate`, `satty -f`, `swappy -f` |
+| `NIRI_SNIP_THEME` | Path to a JSON color palette file (reloaded live without restarting). Accepts explicit keys (`accent`, `handle_stroke`, `bar_bg`, `bar_border`, `bar_hover`, `bar_fg`, `bar_hover_fg`, `tag_bg`, `tag_fg`, `pin_border`) or Material You / Matugen / shell palettes (e.g. DMS, Noctalia). Unset uses the built-in colors |
 | `NIRI_SNIP_TIMING` | If set, print timing lines to stderr |
 
 Messages are in Chinese when the system locale language is Chinese, otherwise in English.
