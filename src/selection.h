@@ -4,6 +4,7 @@
 #include "capture.h"
 #include "icons.h"
 #include "pins.h"
+#include "theme.h"
 #include "util.h"
 #include <KSystemClipboard>
 #include <QLocalSocket>
@@ -45,6 +46,7 @@ inline void annotate(const QString &path) {
 class Selection : public Canvas {
     Capture &capture;
     Pins &pins;
+    Theme &theme;
     QImage shot; // the frozen screen, device pixels; points into the capture buffer
     QImage dim;  // the same, darkened, drawn outside the selection
     QRect sel;   // the selection, device pixels
@@ -52,8 +54,9 @@ class Selection : public Canvas {
     QRect selAtPress;
     QString mode; // what a drag is doing: "new", "move", or the edges being resized ("l", "rb", ...)
     int hot = -1; // toolbar button under the pointer
-    QHash<int, QImage> icons;
+    QHash<int, QImage> icons, hotIcons;
     qreal iconsFor = 0;
+    QColor iconsFg, iconsHotFg;
 
     struct Button {
         const char *action;
@@ -133,7 +136,7 @@ class Selection : public Canvas {
     QImage lastCopy;                                      // ... and its pixels, to pin without decoding
     QPointer<QMimeData> lastMime;                         // the clipboard data that holds lastCopy
 
-    Selection(Capture &c, Pins &p) : Canvas("niri-snip", false), capture(c), pins(p) {
+    Selection(Capture &c, Pins &p, Theme &t) : Canvas("niri-snip", false), capture(c), pins(p), theme(t) {
         Layer::get(this)->setKeyboardInteractivity(Layer::KeyboardInteractivityExclusive);
         setTitle("niri-snip");
     }
@@ -141,6 +144,7 @@ class Selection : public Canvas {
     void open(qint64 askedAt) {
         if (isVisible())
             return;
+        theme.reload();
         asked = askedAt;
         got = nowUs();
         painted = 0;
@@ -217,11 +221,15 @@ class Selection : public Canvas {
 
     // Render the icons and warm up the font cache, so the first toolbar is not slower than the next.
     void prepare(qreal r) {
-        if (iconsFor == r)
+        if (iconsFor == r && iconsFg == theme.barFg && iconsHotFg == theme.barHoverFg)
             return;
         iconsFor = r;
-        for (int i = 0; i < 5; ++i)
-            icons[i] = renderIcon(buttons[i].icon, qRound(22 * r));
+        iconsFg = theme.barFg;
+        iconsHotFg = theme.barHoverFg;
+        for (int i = 0; i < 5; ++i) {
+            icons[i] = renderIcon(buttons[i].icon, qRound(22 * r), theme.barFg);
+            hotIcons[i] = renderIcon(buttons[i].icon, qRound(22 * r), theme.barHoverFg);
+        }
         QImage t(8, 8, QImage::Format_RGB32);
         QPainter p(&t);
         p.drawText(0, 8, "0123456789 × 标注保存取消贴图复制AnnotateSavePinCopy");
@@ -233,13 +241,12 @@ class Selection : public Canvas {
             return;
         if (const QRect in = sel & clip; !in.isEmpty())
             blit(dst, shot, in); // the selection shows the bright pixels
-        const QColor blue(0x3b, 0x82, 0xf6), dark(0x20, 0x20, 0x20, 0xcc);
         const qreal u = ratio();
-        p.setPen(QPen(blue, 1.5 * u));
+        p.setPen(QPen(theme.accent, 1.5 * u));
         p.setBrush(Qt::NoBrush);
         p.drawRect(QRectF(sel));
-        p.setPen(QPen(Qt::white, u));
-        p.setBrush(blue);
+        p.setPen(QPen(theme.handleStroke, u));
+        p.setBrush(theme.accent);
         for (int i = 0; i < 9; ++i)
             if (i != 4)
                 p.drawEllipse(QPointF(sel.x() + sel.width() * (i % 3) / 2., sel.y() + sel.height() * (i / 3) / 2.),
@@ -253,9 +260,9 @@ class Selection : public Canvas {
             if (centre)
                 r.translate(-r.width() / 2, 0);
             p.setPen(Qt::NoPen);
-            p.setBrush(dark);
+            p.setBrush(theme.tagBg);
             p.drawRoundedRect(r, 4 * u, 4 * u);
-            p.setPen(Qt::white);
+            p.setPen(theme.tagFg);
             p.drawText(r, Qt::AlignCenter, text);
         };
         tag(QString("%1 × %2").arg(sel.width()).arg(sel.height()),
@@ -264,17 +271,17 @@ class Selection : public Canvas {
             return;
         prepare(u);
         const QRect bar = toolbar();
-        p.setPen(QPen(QColor(0xbd, 0xae, 0x93), u));
-        p.setBrush(QColor(0xfb, 0xf1, 0xc7));
+        p.setPen(QPen(theme.barBorder, u));
+        p.setBrush(theme.barBg);
         p.drawRoundedRect(bar, 8 * u, 8 * u);
         for (int i = 0; i < 5; ++i) {
             const QRect r = buttonRect(i);
             if (i == hot) {
                 p.setPen(Qt::NoPen);
-                p.setBrush(QColor(0xeb, 0xdb, 0xb2));
+                p.setBrush(theme.barHover);
                 p.drawRoundedRect(r, 6 * u, 6 * u);
             }
-            const QImage &icon = icons[i];
+            const QImage &icon = i == hot ? hotIcons[i] : icons[i];
             p.drawImage(r.center() - icon.rect().center(), icon);
         }
         if (hot >= 0)

@@ -6,13 +6,12 @@
 
 enum class Icon { Annotate, Save, Cancel, Pin, Copy };
 
-inline QImage renderIcon(Icon icon, int pixels) {
+inline QImage renderIcon(Icon icon, int pixels, const QColor &ink = QColor(0x23, 0x26, 0x29)) {
     QImage image(pixels, pixels, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
     QPainter p(&image);
     p.setRenderHint(QPainter::Antialiasing);
     p.scale(pixels / 22., pixels / 22.);
-    const QColor ink(0x23, 0x26, 0x29);
     QPen pen(ink, 1.6, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
     p.setPen(pen);
     p.setBrush(Qt::NoBrush);

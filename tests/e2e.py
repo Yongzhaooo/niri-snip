@@ -595,6 +595,48 @@ def inner(tmp, build):
         check("timing: no timing lines without NIRI_SNIP_TIMING", "visible" not in open(quiet_log).read() and
               "copy: done" not in open(quiet_log).read(), open(quiet_log).read()[:100])
 
+        # ---- dynamic theme via NIRI_SNIP_THEME (initial load + atomic live reload)
+        for p in session_pids(runtime):
+            if os.path.realpath(f"/proc/{p}/exe") == os.path.realpath(daemon):
+                os.kill(p, signal.SIGTERM)
+        time.sleep(0.5)
+        theme_file = os.path.join(tmp, "theme.json")
+
+        def write_theme(primary):
+            data = {"mode": "dark", "colors": {"dark": {"primary": primary, "surface": "#101014",
+                                                        "surface_container": "#18181e",
+                                                        "surface_container_high": "#22222a",
+                                                        "primary_container": "#333344",
+                                                        "on_primary_container": "#ffffff",
+                                                        "on_surface": "#f0f0f5",
+                                                        "outline_variant": "#444455"}}}
+            staging = theme_file + ".tmp"
+            with open(staging, "w") as tf:
+                json.dump(data, tf)
+            os.replace(staging, theme_file)
+
+        write_theme("#22c55e")
+        themed_env = {**env, "NIRI_SNIP_THEME": theme_file}
+        snip("pin", other, e=themed_env)
+        check("theme: pin opens with NIRI_SNIP_THEME set", bool(wait(pinned)))
+        time.sleep(0.4)
+        a = grim("theme1")
+        tx, ty = (ref.width - pic.width) // 2, (ref.height - pic.height) // 2
+        tborder = [a.getpixel((tx + pic.width // 2, ty + k)) for k in (-2, -1, 0)]
+        is_green = lambda p: abs(p[0] - 34) < 16 and abs(p[1] - 197) < 16 and abs(p[2] - 94) < 16
+        is_default = lambda p: abs(p[0] - 214) < 12 and abs(p[1] - 93) < 12 and abs(p[2] - 14) < 25
+        is_red = lambda p: abs(p[0] - 239) < 16 and abs(p[1] - 68) < 16 and abs(p[2] - 68) < 16
+        check("theme: pin border uses #22c55e from NIRI_SNIP_THEME",
+              any(is_green(p) for p in tborder) and not any(is_default(p) for p in tborder), tborder)
+        write_theme("#ef4444")
+        time.sleep(0.5)
+        a2 = grim("theme2")
+        tborder2 = [a2.getpixel((tx + pic.width // 2, ty + k)) for k in (-2, -1, 0)]
+        check("theme: open pin repaints live to #ef4444 after atomic replace",
+              any(is_red(p) for p in tborder2) and not any(is_green(p) for p in tborder2), tborder2)
+        snip("unpin", e=themed_env)
+        unpinned()
+
         demo = os.environ.get("NIRI_SNIP_E2E_DEMO")
         if demo and os.path.exists(os.path.join(tmp, "demo-overlay.png")):
             shutil.copy(os.path.join(tmp, "demo-overlay.png"), demo)

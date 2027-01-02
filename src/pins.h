@@ -2,6 +2,7 @@
 // Everywhere else the compositor sends clicks to the window underneath.
 #pragma once
 #include "canvas.h"
+#include "theme.h"
 #include "util.h"
 #include <cmath>
 #include <optional>
@@ -14,6 +15,7 @@ class Pins : public Canvas {
         QImage scaled; // `image` at the current zoom (the same object as `image` at zoom 1)
         QRect rect() const { return QRect(pos.toPoint(), scaled.size()); }
     };
+    Theme &theme;
     QList<Pin> pins;
     int held = -1; // index of the pin being dragged
     QPointF grabOffset;
@@ -54,13 +56,14 @@ class Pins : public Canvas {
     qreal captureRatio = 1; // device pixels per logical unit, known from the last capture
     qint64 asked = 0;       // time of the key press that added the newest pin, for the timing line
 
-    Pins() : Canvas("niri-snip-pins", true) {
+    Pins(Theme &t) : Canvas("niri-snip-pins", true), theme(t) {
         Layer::get(this)->setKeyboardInteractivity(Layer::KeyboardInteractivityNone);
         setCursor(Qt::SizeAllCursor);
     }
 
     // Pin `image` at `where` (device pixels), or centred when no place is given.
     void add(const QImage &image, std::optional<QPoint> where, qint64 askedAt) {
+        theme.reload();
         asked = askedAt;
         const QSize screenPx = (screen()->size().toSizeF() * captureRatio).toSize();
         Pin pin{image,
@@ -91,6 +94,12 @@ class Pins : public Canvas {
         touch({0, 0, 1, 1});
     }
 
+    void repaintAllPins() {
+        if (isVisible() && !pins.isEmpty()) {
+            touch({0, 0, qRound(width() * ratio()) + 2, qRound(height() * ratio()) + 2});
+        }
+    }
+
     void draw(QPainter &p, QImage &, const QRect &clip) override {
         p.setCompositionMode(QPainter::CompositionMode_Source);
         p.fillRect(clip, Qt::transparent);
@@ -100,7 +109,7 @@ class Pins : public Canvas {
             if (!withBorder(r).intersects(clip))
                 continue;
             p.drawImage(r.topLeft(), pin.scaled);
-            p.setPen(QPen(QColor(0xd6, 0x5d, 0x0e), 2));
+            p.setPen(QPen(theme.pinBorder, 2));
             p.setBrush(Qt::NoBrush);
             p.drawRect(r.adjusted(-1, -1, 1, 1));
         }
