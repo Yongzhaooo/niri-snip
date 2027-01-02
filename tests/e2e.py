@@ -285,7 +285,7 @@ def inner(tmp, build):
             f.write(f'MBTN_LEFT run sh -c "echo click >> {counter}"\n')
         mpv = subprocess.Popen(["mpv", "--no-config", "--fs", "--no-osc", "--no-terminal", "--force-window=yes",
                                 "--image-display-duration=inf", "--loop-file=inf", "--no-input-default-bindings",
-                                "--cursor-autohide=no", f"--input-conf={os.path.join(tmp, 'input.conf')}",
+                                "--cursor-autohide=no", "--gpu-sw=yes", f"--input-conf={os.path.join(tmp, 'input.conf')}",
                                 "--title=e2e-background", os.path.join(tmp, "bg.png")],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if not wait(lambda: windows(), 20):

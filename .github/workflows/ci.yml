@@ -1,0 +1,57 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    # Fedora packages Niri, LayerShellQt and KGuiAddons for Qt 6; Ubuntu 24.04 does not.
+    container: fedora:45
+    timeout-minutes: 20
+    steps:
+      - name: Install dependencies
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            gcc gcc-c++ make pkgconf-pkg-config clang-tools-extra wayland-devel \
+            qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtwayland kf6-kguiaddons-devel layer-shell-qt-devel \
+            niri weston mesa-dri-drivers mesa-libEGL mesa-libgbm dbus-daemon \
+            mpv wl-clipboard wtype grim python3-pillow dejavu-sans-fonts procps-ng
+      - uses: actions/checkout@v4
+      - name: Check formatting
+        run: clang-format --dry-run -Werror src/*.h src/*.cpp src/*.c tests/*.c
+      - name: Build
+        run: make
+      # The test needs a Wayland session to host its nested Niri. Weston provides one without a
+      # display or a GPU. Its kiosk shell keeps the window visible and as large as the output, whose
+      # size must be a whole number of logical pixels at the test's scale of 2.25: otherwise grim
+      # resamples the reference picture and every pixel comparison fails.
+      - name: End-to-end test in a nested Niri
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          NIRI_SNIP_E2E_KEEP: '1'
+          TMPDIR: /tmp/e2e
+        run: |
+          export XDG_RUNTIME_DIR=/tmp/host-runtime
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR" "$TMPDIR"
+          weston --backend=headless --renderer=gl --shell=kiosk --width=1800 --height=1125 --idle-time=0 --socket=host \
+            > "$TMPDIR/weston.log" 2>&1 &
+          timeout 20 sh -c 'until [ -S "$XDG_RUNTIME_DIR/host" ]; do sleep 0.1; done' || { cat "$TMPDIR/weston.log"; exit 1; }
+          WAYLAND_DISPLAY=host make test
+      - name: Show logs of a failed test
+        if: failure()
+        run: tail -n 80 /tmp/e2e/weston.log /tmp/e2e/niri-snip-e2e-*/*.log
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e
+          path: |
+            /tmp/e2e/*.log
+            /tmp/e2e/niri-snip-e2e-*/*.log
+            /tmp/e2e/niri-snip-e2e-*/shots/
+          if-no-files-found: ignore
