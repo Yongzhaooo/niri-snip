@@ -11,16 +11,16 @@
 #include <initializer_list>
 
 struct Theme {
-    QColor accent{0x3b, 0x82, 0xf6};       // selection border & resize handle fill
-    QColor handleStroke{Qt::white};        // resize handle ring stroke
-    QColor barBg{0xfb, 0xf1, 0xc7};        // toolbar background
-    QColor barBorder{0xbd, 0xae, 0x93};    // toolbar border
-    QColor barHover{0xeb, 0xdb, 0xb2};     // hovered button background
-    QColor barFg{0x23, 0x26, 0x29};        // toolbar icon ink
-    QColor barHoverFg{0x23, 0x26, 0x29};   // hovered icon ink
-    QColor tagBg{0x20, 0x20, 0x20, 0xcc};  // dimension & tooltip pill background
-    QColor tagFg{Qt::white};               // dimension & tooltip pill text
-    QColor pinBorder{0xd6, 0x5d, 0x0e};    // pinned picture border
+    QColor accent{0x3b, 0x82, 0xf6};      // selection border & resize handle fill
+    QColor handleStroke{Qt::white};       // resize handle ring stroke
+    QColor barBg{0xfb, 0xf1, 0xc7};       // toolbar background
+    QColor barBorder{0xbd, 0xae, 0x93};   // toolbar border
+    QColor barHover{0xeb, 0xdb, 0xb2};    // hovered button background
+    QColor barFg{0x23, 0x26, 0x29};       // toolbar icon ink
+    QColor barHoverFg{0x23, 0x26, 0x29};  // hovered icon ink
+    QColor tagBg{0x20, 0x20, 0x20, 0xcc}; // dimension & tooltip pill background
+    QColor tagFg{Qt::white};              // dimension & tooltip pill text
+    QColor pinBorder{0xd6, 0x5d, 0x0e};   // pinned picture border
 
     QDateTime cachedMtime;
     qint64 cachedSize = -1;
@@ -126,8 +126,8 @@ struct Theme {
         const QColor newHandleStroke =
             pick(pal, root, {"handle_stroke", "surface", "mSurface"}, mode, defaults.handleStroke);
         const QColor newBarBg =
-            pick(pal, root, {"bar_bg", "surface_container_high", "surface_container", "mSurfaceVariant", "surface",
-                             "mSurface"},
+            pick(pal, root,
+                 {"bar_bg", "surface_container_high", "surface_container", "mSurfaceVariant", "surface", "mSurface"},
                  mode, defaults.barBg, 242);
         const QColor newBarBorder =
             pick(pal, root, {"bar_border", "outline_variant", "outline", "mOutline"}, mode, defaults.barBorder);

@@ -144,7 +144,8 @@ class Selection : public Canvas {
     void open(qint64 askedAt) {
         if (isVisible())
             return;
-        theme.reload();
+        if (theme.reload())
+            pins.repaintAllPins();
         asked = askedAt;
         got = nowUs();
         painted = 0;

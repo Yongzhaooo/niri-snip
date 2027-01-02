@@ -63,7 +63,9 @@ class Pins : public Canvas {
 
     // Pin `image` at `where` (device pixels), or centred when no place is given.
     void add(const QImage &image, std::optional<QPoint> where, qint64 askedAt) {
-        theme.reload();
+        // This may see a new palette before the file watcher does, which then finds nothing to do.
+        if (theme.reload())
+            repaintAllPins();
         asked = askedAt;
         const QSize screenPx = (screen()->size().toSizeF() * captureRatio).toSize();
         Pin pin{image,
